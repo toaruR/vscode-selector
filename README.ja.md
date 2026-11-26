@@ -6,9 +6,9 @@
 
 | 縦長 | グリッド |
 |---|---|
-| ![縦長レイアウト](docs/images/screenshot-vertical.png) | ![グリッドレイアウト](docs/images/screenshot-grid.png) |
+| ![縦長レイアウト](docs/assets/screenshot-vertical.png) | ![グリッドレイアウト](docs/assets/screenshot-grid.png) |
 
-![横長レイアウト](docs/images/screenshot-horizontal.png)
+![横長レイアウト](docs/assets/screenshot-horizontal.png)
 
 ## 機能
 

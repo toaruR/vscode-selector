@@ -1,3 +1,7 @@
+---
+type: spec
+owner: human
+---
 # VS Code Selector 設計書
 
 ## 1. 目的とスコープ

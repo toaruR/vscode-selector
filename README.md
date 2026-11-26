@@ -6,9 +6,9 @@ A small Windows tool that lists every open VS Code window as a button labeled wi
 
 | Vertical | Grid |
 |---|---|
-| ![Vertical layout](docs/images/screenshot-vertical.png) | ![Grid layout](docs/images/screenshot-grid.png) |
+| ![Vertical layout](docs/assets/screenshot-vertical.png) | ![Grid layout](docs/assets/screenshot-grid.png) |
 
-![Horizontal layout](docs/images/screenshot-horizontal.png)
+![Horizontal layout](docs/assets/screenshot-horizontal.png)
 
 ## Features
 
