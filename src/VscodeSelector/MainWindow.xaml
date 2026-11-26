@@ -28,6 +28,7 @@
         <local:EditionLabelConverter x:Key="EditionLabel" />
         <local:IdenticonConverter x:Key="Identicon" />
         <local:IsActiveEntryConverter x:Key="IsActiveEntry" />
+        <local:ComposeStateConverter x:Key="ComposeState" />
     </Window.Resources>
     <DockPanel x:Name="Root" LastChildFill="True">
         <!-- 短辺に置く擬似バー。向きはウィンドウの縦横比に応じて code-behind で切り替える。 -->
@@ -82,6 +83,31 @@
                                 </DockPanel>
                                 <Button.Style>
                                     <Style TargetType="Button">
+                                        <!-- 標準テーマのホバー描画でも稼働中の枠色を維持する。 -->
+                                        <Setter Property="BorderBrush" Value="#FFACACAC" />
+                                        <Setter Property="BorderThickness" Value="1" />
+                                        <Setter Property="Background" Value="#FFF0F0F0" />
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border x:Name="EntryBorder" Background="{TemplateBinding Background}"
+                                                            BorderBrush="{TemplateBinding BorderBrush}"
+                                                            BorderThickness="{TemplateBinding BorderThickness}"
+                                                            Padding="{TemplateBinding Padding}">
+                                                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter Property="Background" Value="#FFE5F1FB" />
+                                                        </Trigger>
+                                                        <Trigger Property="IsPressed" Value="True">
+                                                            <Setter Property="Background" Value="#FFCCE4F7" />
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsMinimized}" Value="True">
                                                 <Setter Property="Foreground" Value="Gray" />
@@ -97,6 +123,26 @@
                                                 </DataTrigger.Binding>
                                                 <Setter Property="Background" Value="#FFCCE4F7" />
                                                 <Setter Property="BorderBrush" Value="#FF0078D4" />
+                                                <Setter Property="BorderThickness" Value="2" />
+                                            </DataTrigger>
+                                            <DataTrigger Value="True">
+                                                <DataTrigger.Binding>
+                                                    <MultiBinding Converter="{StaticResource ComposeState}">
+                                                        <Binding />
+                                                        <Binding Path="DataContext.ComposeStates" RelativeSource="{RelativeSource AncestorType=ItemsControl}" />
+                                                    </MultiBinding>
+                                                </DataTrigger.Binding>
+                                                <Setter Property="BorderBrush" Value="#FF228B22" />
+                                                <Setter Property="BorderThickness" Value="2" />
+                                            </DataTrigger>
+                                            <DataTrigger Value="True">
+                                                <DataTrigger.Binding>
+                                                    <MultiBinding Converter="{StaticResource ComposeState}" ConverterParameter="Busy">
+                                                        <Binding />
+                                                        <Binding Path="DataContext.ComposeStates" RelativeSource="{RelativeSource AncestorType=ItemsControl}" />
+                                                    </MultiBinding>
+                                                </DataTrigger.Binding>
+                                                <Setter Property="BorderBrush" Value="#FFD08000" />
                                                 <Setter Property="BorderThickness" Value="2" />
                                             </DataTrigger>
                                         </Style.Triggers>

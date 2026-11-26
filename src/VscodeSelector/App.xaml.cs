@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Threading;
 
 namespace VscodeSelector;
 
@@ -10,6 +11,8 @@ public partial class App : Application
     private WinEventChangeNotifier? _notifier;
     private ForegroundTracker? _foreground;
     private SingleInstance? _instance;
+    private MainViewModel? _viewModel;
+    private DispatcherTimer? _composeTimer;
     // タイマースレッドから参照するため UI スレッドで StateChanged 時に更新する。
     private volatile bool _minimized;
 
@@ -33,13 +36,14 @@ public partial class App : Application
         var foreground = _foreground = new ForegroundTracker();
 
         MainWindow? window = null;
-        var vm = new MainViewModel(enumerator, parser, activator, clock, options,
+        var vm = _viewModel = new MainViewModel(enumerator, parser, activator, clock, options,
             requestMinimize: options.HideOnActivate
                 ? () => window!.WindowState = WindowState.Minimized
                 : null,
             uiDispatch: a => Dispatcher.BeginInvoke(a),
             logger: logger,
-            previousForeground: () => foreground.LastExternal);
+            previousForeground: () => foreground.LastExternal,
+            compose: new DockerComposeService());
         window = new MainWindow(vm) { Topmost = options.Topmost };
         foreground.Changed += vm.RefreshActive;
         vm.RefreshActive();
@@ -63,6 +67,10 @@ public partial class App : Application
         }));
         window.Show();
         vm.OnChanged();
+        _composeTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        _composeTimer.Tick += async (_, _) => await vm.RefreshComposeAsync();
+        _composeTimer.Start();
+        Dispatcher.BeginInvoke(async () => await vm.RefreshComposeAsync());
         _scheduler.Start();
     }
 
@@ -87,6 +95,8 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _scheduler?.Dispose();
+        _composeTimer?.Stop();
+        _viewModel?.Dispose();
         _notifier?.Dispose();
         _foreground?.Dispose();
         _instance?.Dispose();

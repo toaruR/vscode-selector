@@ -48,6 +48,18 @@ public sealed class IsActiveEntryConverter : IMultiValueConverter
         => throw new NotSupportedException();
 }
 
+/// <summary>同じ Compose 対象の稼働状態と操作中状態をボタンへ反映する。</summary>
+public sealed class ComposeStateConverter : IMultiValueConverter
+{
+    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+        => values is [ProjectEntry entry, IReadOnlyDictionary<ComposeTarget, ComposeState> states] &&
+           ComposeTarget.From(entry) is { } target && states.TryGetValue(target, out var state) &&
+           (parameter as string == "Busy" ? state.IsBusy : state.IsRunning);
+
+    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}
+
 /// <summary>メインウィンドウ (設計 §8)。</summary>
 public partial class MainWindow : Window
 {
@@ -205,7 +217,7 @@ public partial class MainWindow : Window
 
     private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
 
-    private void OnEntryClick(object sender, RoutedEventArgs e)
+    private async void OnEntryClick(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { DataContext: ProjectEntry pe }) return;
         // ボタンからドラッグ移動した直後は、離した位置がボタン上でもクリック扱いにしない。
@@ -214,7 +226,10 @@ public partial class MainWindow : Window
             _suppressClick = false;
             return;
         }
-        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
+        if ((Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Shift)) ==
+            (ModifierKeys.Control | ModifierKeys.Shift))
+            await _vm.ToggleComposeAsync(pe);
+        else if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
             _vm.OpenFolder(pe, () => MessageBox.Show(this,
                 $"{pe.Edition} のウィンドウタイトルにフォルダのパスがありません。\n" +
                 "settings.json の window.title にパス表示 " + Constants.PathMarker + " を追加しますか？\n" +

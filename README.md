@@ -16,6 +16,8 @@ A small Windows tool that lists every open VS Code window as a button labeled wi
 - Shows the project name parsed from the window title, plus the edition and remote type (e.g. `stable / wsl: ubuntu`)
 - Per-project identicon and highlighted word initials so similar names are easy to tell apart
 - Click the button of the window that is already in front to minimize it (toggle)
+- `Shift+click` opens the folder; `Ctrl+Shift+click` starts or stops Docker Compose in WSL
+- Green borders indicate running Compose containers; orange borders indicate an operation in progress, with periodic checks for external changes
 - Same-name projects are disambiguated by remote label, edition, then `#N`
 - Frameless, resizable window; the drag bar moves to the short side (left when wide, top when tall)
 - Window position and size are remembered across launches
@@ -41,6 +43,16 @@ dotnet publish src/VscodeSelector -c Release -r win-x64 --self-contained false -
 ```
 
 ## Settings
+
+### Docker Compose
+
+`Ctrl+Shift+click` finds the shallowest `docker-compose.yml` under the project folder and runs `docker compose -f <file> up -d` from its directory. Ties at the same depth use bytewise path order. If any container in that Compose project is running, it runs `docker compose -f <file> stop` instead.
+
+Windows folders use `wslpath` in the default WSL distribution; WSL folders use their connected distribution. Bash, GNU find/coreutils, and Docker Compose V2 must be available in WSL. SSH, Dev Containers, and workspace files are unsupported. If the folder path is missing, use `Shift+click` first to configure the editor's title path.
+
+Status is checked about every five seconds. File discovery is cached for up to 60 seconds (30 seconds when absent); clicks always rediscover the file. Errors appear in the status area and application log.
+
+### Application settings
 
 Optional. `%APPDATA%\VsCodeSelector\settings.json` (comments and trailing commas allowed). Missing or invalid keys fall back to defaults.
 
