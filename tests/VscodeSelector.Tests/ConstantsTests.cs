@@ -34,7 +34,7 @@ public class ConstantsTests
     [Fact]
     public void AppRe_IsSameStringAsDesignP1()
     {
-        Assert.Equal(@"\s-\s(Visual Studio Code(?: - Insiders)?|VSCodium|Code - OSS|Cursor|Antigravity IDE)$", Constants.AppRe);
+        Assert.Equal(@"\s-\s(Visual Studio Code(?: - Insiders)?|VSCodium|Code - OSS|Cursor|Grok Build|Antigravity IDE)$", Constants.AppRe);
         var re = new Regex(Constants.AppRe);
         Assert.Matches(re, "a - Visual Studio Code - Insiders");
         Assert.Matches(re, "a - VSCodium");

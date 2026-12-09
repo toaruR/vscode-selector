@@ -34,5 +34,5 @@ internal static class Constants
     public const string PathMarkerClose = "⟩";
     public const string PathMarker = PathMarkerOpen + "${rootPath}" + PathMarkerClose;
 
-    public const string AppRe = @"\s-\s(Visual Studio Code(?: - Insiders)?|VSCodium|Code - OSS|Cursor|Antigravity IDE)$";
+    public const string AppRe = @"\s-\s(Visual Studio Code(?: - Insiders)?|VSCodium|Code - OSS|Cursor|Grok Build|Antigravity IDE)$";
 }

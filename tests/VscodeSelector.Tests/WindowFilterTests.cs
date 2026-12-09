@@ -71,6 +71,7 @@ public class WindowFilterTests
     [Theory]
     [InlineData("Cursor.exe", "proj - Cursor")]
     [InlineData("cursor.exe", "a.cs - proj [WSL: Ubuntu] - Cursor")]
+    [InlineData("Cursor.exe", "proj - Grok Build")]
     [InlineData("Antigravity IDE.exe", "proj - Antigravity IDE")]
     public void ForkExe_ProjectTitle_Accepted(string exe, string title)
         => Assert.NotNull(WindowFilter.Evaluate(Ok(exe: exe, title: title), None));

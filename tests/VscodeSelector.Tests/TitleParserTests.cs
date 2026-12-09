@@ -151,6 +151,7 @@ public class TitleParserTests
     [Theory]
     [InlineData(@"main.ts - my-project ⟨D:\a - b\my-project⟩ - Visual Studio Code", "my-project", @"D:\a - b\my-project")]
     [InlineData("a.ts - app [WSL: Ubuntu] ⟨/home/u/app⟩ - Cursor", "app", "/home/u/app")]
+    [InlineData(@"Customize - Customize - proj ⟨D:\x\proj⟩ - Grok Build", "proj", @"D:\x\proj")]
     [InlineData("Welcome ⟨⟩ - Antigravity IDE", "(No Folder)", "")]
     [InlineData("main.ts - my-project - Visual Studio Code", "my-project", null)]
     public void PathMarker(string title, string name, string? path)
