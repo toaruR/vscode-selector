@@ -86,6 +86,27 @@ public class ConstantsTests
     }
 
     [Fact]
+    public void FitListSize_Snap_TrimsOnlyUnusedRowsAndColumns()
+    {
+        var list = new System.Windows.Size(500, 130);
+        Assert.Equal(new System.Windows.Size(486, 120), LayoutMath.FitListSize(list, 5, snap: true));
+        Assert.Equal(new System.Windows.Size(324, 120), LayoutMath.FitListSize(list, 4, snap: true));
+        Assert.Equal(new System.Windows.Size(162, 60), LayoutMath.FitListSize(list, 0, snap: true));
+        Assert.Equal(new System.Windows.Size(324, 420),
+            LayoutMath.FitListSize(new System.Windows.Size(330, 600), 13, snap: true));
+    }
+
+    [Fact]
+    public void FitListSize_RoundedBorders_KeepLastColumnAndRow()
+    {
+        var list = new System.Windows.Size(485.5, 119.5);
+        Assert.Equal(161, LayoutMath.CellWidth(list.Width));
+        Assert.Equal(list, LayoutMath.FitListSize(list, 6));
+        Assert.Equal(new System.Windows.Size(648, 119.5), LayoutMath.FitListSize(list, 7));
+        Assert.Equal(new System.Windows.Size(486, 120), LayoutMath.FitListSize(list, 6, snap: true));
+    }
+
+    [Fact]
     public void RetryMaxWait_Is150()
         => Assert.Equal(150, (Constants.ActivateMaxAttempts - 1) * Constants.ActivateRetryDelayMs);
 

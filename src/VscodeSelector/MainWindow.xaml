@@ -154,6 +154,7 @@
                 </ItemsControl>
             </ScrollViewer>
             <TextBlock x:Name="EmptyText" Text="開いている VS Code がありません"
+                       TextWrapping="Wrap" TextAlignment="Center"
                        HorizontalAlignment="Center" VerticalAlignment="Center">
                 <TextBlock.Style>
                     <Style TargetType="TextBlock">

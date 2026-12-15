@@ -73,6 +73,23 @@ public partial class MainWindow : Window
     [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] private static extern int GetWindowLong(nint h, int index);
     [DllImport("user32.dll", EntryPoint = "SetWindowLongW")] private static extern int SetWindowLong(nint h, int index, int value);
     [DllImport("user32.dll")] private static extern bool SetWindowPos(nint h, nint after, int x, int y, int cx, int cy, uint flags);
+    [DllImport("user32.dll")] private static extern bool GetWindowRect(nint hwnd, out NativeRect rect);
+    [DllImport("user32.dll")] private static extern nint MonitorFromWindow(nint hwnd, uint flags);
+    [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW")] private static extern bool GetMonitorInfo(nint monitor, ref MonitorInfo info);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeRect
+    {
+        public int Left, Top, Right, Bottom;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MonitorInfo
+    {
+        public int Size;
+        public NativeRect Monitor, Work;
+        public uint Flags;
+    }
 
     // SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED
     private const uint SwpFrameChanged = 0x0001 | 0x0002 | 0x0004 | 0x0010 | 0x0020;
@@ -97,12 +114,14 @@ public partial class MainWindow : Window
         Root.SizeChanged += (_, e) => PlaceGripBar(e.NewSize);
         // 右端の余白をなくすため、ボタン幅を一覧の幅いっぱいに広げる。
         ListScroll.SizeChanged += (_, e) => EntriesList.Tag = LayoutMath.CellWidth(e.NewSize.Width);
-        // エディタが増えて収まらなくなった時もリサイズ後と同様に広げる。最小化中は復元時に行う。
         _vm.Entries.CollectionChanged += (_, e) =>
         {
-            if (e.Action == NotifyCollectionChangedAction.Add) ScheduleGrowToFit();
+            if (e.Action is NotifyCollectionChangedAction.Add or NotifyCollectionChangedAction.Remove
+                or NotifyCollectionChangedAction.Reset) ScheduleFit();
         };
-        StateChanged += (_, _) => ScheduleGrowToFit();
+        Loaded += (_, _) => ScheduleFit();
+        StateChanged += (_, _) => ScheduleFit();
+        DpiChanged += (_, _) => ScheduleFit();
     }
 
     /// <summary>擬似バーを短辺へ置く: 横長なら左端 (縦バー)、縦長なら上端 (横バー)。</summary>
@@ -178,7 +197,7 @@ public partial class MainWindow : Window
     private const int WmExitSizeMove = 0x0232;
     private bool _resizing;
 
-    /// <summary>ドラッグ移動・リサイズの完了後 (自動拡大の後) に発火する。</summary>
+    /// <summary>ドラッグ移動・リサイズの完了後 (サイズ補正の後) に発火する。</summary>
     public event Action? MoveSizeEnded;
 
     private nint WndProc(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled)
@@ -189,30 +208,59 @@ public partial class MainWindow : Window
             if (_resizing)
             {
                 _resizing = false;
-                ScheduleGrowToFit();
+                _snapPending = true;
             }
-            // 自動拡大 (Loaded 優先度) の結果を含めるため、それより低い優先度で通知する。
+            // モニターをまたぐ移動後も、移動先の倍率で収まるか再確認する。
+            ScheduleFit();
+            // サイズ補正 (Loaded 優先度) の結果を含めるため、それより低い優先度で通知する。
             Dispatcher.BeginInvoke(() => MoveSizeEnded?.Invoke(), DispatcherPriority.Background);
         }
         return 0;
     }
 
-    /// <summary>確定サイズ・追加ボタンのレイアウトが済んでから測るため Loaded 優先度で後回しにする。</summary>
-    private void ScheduleGrowToFit()
-        => Dispatcher.BeginInvoke(() =>
-        {
-            if (WindowState == WindowState.Normal && IsVisible) GrowToFitEntries();
-        }, DispatcherPriority.Loaded);
+    private int _lastFittedCount;
+    private bool _fitPending;
+    private bool _snapPending;
 
-    /// <summary>ボタンが一覧に収まらなければ、長辺方向へウィンドウを広げる (画面端まで)。</summary>
-    private void GrowToFitEntries()
+    // 差分適用中の削除・追加をまとめ、レイアウト後の件数で判定する。
+    // 最小化中・リサイズ中は前回の件数を維持し、復元・操作完了時に再判定する。
+    private void ScheduleFit()
+    {
+        if (_fitPending) return;
+        _fitPending = true;
+        Dispatcher.BeginInvoke(() =>
+        {
+            _fitPending = false;
+            if (!_resizing && WindowState == WindowState.Normal && IsVisible) FitEntries();
+        }, DispatcherPriority.Loaded);
+    }
+
+    private void FitEntries()
     {
         var list = new Size(ListScroll.ActualWidth, ListScroll.ActualHeight);
-        var fit = LayoutMath.FitListSize(list, _vm.Entries.Count);
-        double right = SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth;
-        double bottom = SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight;
-        if (fit.Width > list.Width) Width = Math.Min(ActualWidth + fit.Width - list.Width, right - Left);
-        if (fit.Height > list.Height) Height = Math.Min(ActualHeight + fit.Height - list.Height, bottom - Top);
+        int count = _vm.Entries.Count;
+        var fit = LayoutMath.FitListSize(list, count, _snapPending || count < _lastFittedCount);
+        _snapPending = false;
+        _lastFittedCount = count;
+        if (fit == list) return;
+        var size = LayoutMath.WindowSizeFor(fit);
+        // VirtualScreen と Window.Left は混在 DPI で基準が異なる。位置・作業領域は物理 px で扱う。
+        nint hwnd = new WindowInteropHelper(this).Handle;
+        const uint monitorDefaultToNearest = 2;
+        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        if (GetWindowRect(hwnd, out var rect) &&
+            GetMonitorInfo(MonitorFromWindow(hwnd, monitorDefaultToNearest), ref info))
+        {
+            var work = info.Work;
+            var bounds = LayoutMath.PlaceWindow(new Point(rect.Left, rect.Top),
+                new Rect(work.Left, work.Top, work.Right - work.Left, work.Bottom - work.Top),
+                size, VisualTreeHelper.GetDpi(this));
+            const uint noZOrderOrActivation = 0x0004 | 0x0010;
+            if (SetWindowPos(hwnd, 0, bounds.X, bounds.Y, bounds.Width, bounds.Height, noZOrderOrActivation))
+                return;
+        }
+        Width = size.Width;
+        Height = size.Height;
     }
 
     private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
