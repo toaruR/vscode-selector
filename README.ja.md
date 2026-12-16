@@ -30,7 +30,7 @@
 
 ## インストール
 
-[`src/VscodeSelector/bin/publish-fd/VscodeSelector.exe`](src/VscodeSelector/bin/publish-fd/VscodeSelector.exe) をダウンロードして実行するだけです。インストーラーはありません。
+[Releases](https://github.com/toaruR/vscode-selector/releases/latest) から `VscodeSelector.exe` をダウンロードして実行するだけです(リポジトリ内の [`src/VscodeSelector/bin/publish-fd/VscodeSelector.exe`](src/VscodeSelector/bin/publish-fd/VscodeSelector.exe) でも可)。インストーラーはありません。
 
 ## ビルド
 

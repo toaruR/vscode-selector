@@ -30,7 +30,7 @@ A small Windows tool that lists every open VS Code window as a button labeled wi
 
 ## Install
 
-Download [`src/VscodeSelector/bin/publish-fd/VscodeSelector.exe`](src/VscodeSelector/bin/publish-fd/VscodeSelector.exe) and run it. No installer is needed.
+Download `VscodeSelector.exe` from [Releases](https://github.com/toaruR/vscode-selector/releases/latest) (or [`src/VscodeSelector/bin/publish-fd/VscodeSelector.exe`](src/VscodeSelector/bin/publish-fd/VscodeSelector.exe) in this repo) and run it. No installer is needed.
 
 ## Build
 
