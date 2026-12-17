@@ -129,13 +129,13 @@ settings.json の JSON スキーマ (全キー任意。未指定は既定値):
 2. `DwmGetWindowAttribute(DWMWA_CLOAKED)==0` (別仮想デスクトップ等のウィンドウは除外する。NG4 と整合)。
 3. クラス名が `Chrome_WidgetWin_1`。
 4. exe ベース名 (`QueryFullProcessImageName`) が `Code.exe` / `Code - Insiders.exe` / `VSCodium.exe` / extraProcessNames のいずれか (大文字小文字無視)。
-5. 手順 4 で `OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION)` が失敗 (昇格プロセス) した場合のみ、exe 名判定を省略し、タイトル末尾が §5.2 P1 の APP_RE に一致すれば採用する (ProcessName は "")。
+5. 手順 4 で `OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION)` が失敗 (昇格プロセス) した場合のみ、exe 名判定を省略し、タイトルが §5.2 P1 の APP_RE または APP_WITH_SUFFIX_RE に一致すれば採用する (ProcessName は "")。
 最小化中 (`IsIconic`) も採用し `IsMinimized` に記録する。
 
 ### 5.2 タイトル解析 (TitleParser) — 規則はここで 1 回だけ定義する
 VS Code 既定テンプレートは `${dirty}${activeEditorShort} - ${rootName} - ${appName}`。
 - P0: titlePattern が設定済みなら、一致時は `project` グループを ProjectName とし終了。不一致なら P1 へ。
-- P1: `APP_RE = \s-\s(Visual Studio Code(?: - Insiders)?|VSCodium|Code - OSS)$` を除去。タイトルが appName 名そのもの (例 `Visual Studio Code`) なら IsNoFolder。APP_RE に不一致で appName 名そのものでもない場合はカスタム title とみなし P5 へ。
+- P1: `APP_RE = \s-\s(Visual Studio Code(?: - Insiders)?|VSCodium|Code - OSS)$` を除去。タイトルが appName 名そのもの (例 `Visual Studio Code`) なら IsNoFolder。APP_RE に不一致なら、`APP_WITH_SUFFIX_RE` (APP_RE の `$` を `(?=\s-\s)` に替えたもの。`${appName}` の後ろに続きがある title 用) の最後の一致位置より前を残りとする。どちらにも不一致で appName 名そのものでもない場合はカスタム title とみなし P5 へ。
 - P2: 先頭の `[Administrator] ` と dirty マーク (`● ` / `* `) を除去。
 - P3: titleSeparators の最初に、残りを分割できる区切りで分割し、末尾トークンを rootName とする (1 トークンならそれ自体)。
 - P4: rootName 末尾の `\s\[([^\]]+)\]$` を remote ラベルとして抽出 (接頭辞 `WSL`→Wsl, `SSH`→Ssh, `Dev Container`→DevContainer, `Codespaces`→Codespaces, 他→Other)。末尾の `\s\(Workspace\)$` は IsWorkspaceFile=true として除去。P3 の結果が 1 トークンで `^(Welcome|Get Started|Settings|Extension: .*)$` に一致する場合は IsNoFolder (ProjectName="(No Folder)")。

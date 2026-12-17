@@ -44,6 +44,16 @@ public class ConstantsTests
     }
 
     [Fact]
+    public void AppWithSuffixRe_MatchesOnlyWhenFollowedBySeparator()
+    {
+        var re = new Regex(Constants.AppWithSuffixRe);
+        Assert.Matches(re, "a - Visual Studio Code - 追跡対象外");
+        Assert.Matches(re, "a - Cursor - x");
+        Assert.DoesNotMatch(re, "a - Visual Studio Code");
+        Assert.DoesNotMatch(re, "a - Notepad - x");
+    }
+
+    [Fact]
     public void DetectLatency_Values()
     {
         Assert.Equal(2300, Constants.DetectLatencyMax);

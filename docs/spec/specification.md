@@ -26,7 +26,7 @@ owner: ai
 - クラス名が `Chrome_WidgetWin_1`
 - exe 名が `Code.exe` / `Code - Insiders.exe` / `VSCodium.exe`、または設定 `extraProcessNames` に一致（拡張子あり/なし両方可、大小文字無視）
 - `Cursor.exe` / `Antigravity IDE.exe` は、タイトル末尾が ` - Cursor` / ` - Antigravity IDE`（プロジェクトを開いたエディタ）のものだけ採用する。Cursor は同じプロセスがエージェント画面（`Cursor` / `Cursor Agents`）も出し、ウィンドウクラス・AppUserModelID でも区別できないためタイトルで判別する。プロジェクト未オープンの空ウィンドウも除外される。`Antigravity.exe`（エージェントアプリ側）は対象外
-- `OpenProcess` に失敗した場合（管理者権限で動く VS Code 等）は、タイトル末尾がアプリ名（`Visual Studio Code` / `Visual Studio Code - Insiders` / `VSCodium` / `Code - OSS` / `Cursor` / `Antigravity IDE`）なら採用し、ログに 1 行記録する
+- `OpenProcess` に失敗した場合（管理者権限で動く VS Code 等）は、タイトル末尾がアプリ名（後ろに ` - …` が続く場合も含む。`Visual Studio Code` / `Visual Studio Code - Insiders` / `VSCodium` / `Code - OSS` / `Cursor` / `Antigravity IDE`）なら採用し、ログに 1 行記録する
 
 エディション（Stable / Insiders / VSCodium / Cursor / Antigravity）は exe 名から判定し、ボタン 2 行目に小文字で表示する。
 
@@ -35,7 +35,7 @@ owner: ai
 タイトル文字列からプロジェクト名を取り出す。例外は投げず、解析できない場合はタイトル全文を表示名にする。
 
 1. 設定 `titlePattern` があり、名前付きグループ `project` がマッチすればそれを採用する
-2. 末尾のアプリ名部分を除去する（アプリ名のみのタイトルは「フォルダなし」）
+2. 末尾のアプリ名部分を除去する（アプリ名のみのタイトルは「フォルダなし」）。`window.title` で `${appName}` の後ろに続きがあるタイトル（例 `… - Visual Studio Code - 追跡対象外`）は、最後に現れる ` - アプリ名 - ` のアプリ名以降を除去する
 3. 先頭の `[Administrator] `、未保存マーク `● ` / `* ` を除去する
 4. 設定 `titleSeparators`（既定 `" - "`）で分割し、最後の要素をプロジェクト名とする
 5. 末尾の `[...]` をリモートラベルとして分離し WSL / SSH / Dev Container / Codespaces / その他に分類、` (Workspace)` はワークスペースとして除去する
