@@ -9,6 +9,7 @@ public sealed class TitleParser : ITitleParser
     private static readonly TimeSpan RegexTimeout = TimeSpan.FromMilliseconds(100);
 
     private static readonly Regex AppRe = new(Constants.AppRe, RegexOptions.CultureInvariant, RegexTimeout);
+    private static readonly Regex AppWithSuffixRe = new(Constants.AppWithSuffixRe, RegexOptions.CultureInvariant, RegexTimeout);
     private static readonly Regex RemoteRe = new(@"\s\[([^\]]+)\]$", RegexOptions.CultureInvariant, RegexTimeout);
     private static readonly Regex WorkspaceRe = new(@"\s\(Workspace\)$", RegexOptions.CultureInvariant, RegexTimeout);
     private static readonly Regex NoFolderRe = new(@"^(Welcome|Get Started|Settings|Extension: .*)$", RegexOptions.CultureInvariant, RegexTimeout);
@@ -51,11 +52,11 @@ public sealed class TitleParser : ITitleParser
             }
         }
 
-        // P1: APP_RE
+        // P1: APP_RE (無ければ、アプリ名の後ろに続きがあるタイトルとして最後のアプリ名で切る)
         string rest;
-        var app = AppRe.Match(title);
-        if (app.Success)
-            rest = title[..app.Index];
+        var appIndex = AppNameIndex(title);
+        if (appIndex >= 0)
+            rest = title[..appIndex];
         else if (AppNameOnlyRe.IsMatch(title))
             return NoFolder();
         else
@@ -104,6 +105,26 @@ public sealed class TitleParser : ITitleParser
 
         if (root.Trim().Length == 0) return null;
         return new ParsedTitle(Truncate(root), remote, label, false, isWorkspace);
+    }
+
+    /// <summary>
+    /// タイトル中のアプリ名部分 (" - Visual Studio Code" 等) の開始位置。無ければ -1。
+    /// 末尾一致を優先し、無ければ後ろに " - …" が続く最後のアプリ名を使う。例外を投げない。
+    /// </summary>
+    internal static int AppNameIndex(string title)
+    {
+        try
+        {
+            var m = AppRe.Match(title);
+            if (m.Success) return m.Index;
+            var last = -1;
+            foreach (Match s in AppWithSuffixRe.Matches(title)) last = s.Index;
+            return last;
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            return -1;
+        }
     }
 
     private static Regex? CompilePattern(string? pattern)

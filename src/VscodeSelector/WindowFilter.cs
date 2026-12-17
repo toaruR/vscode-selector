@@ -1,5 +1,3 @@
-using System.Text.RegularExpressions;
-
 namespace VscodeSelector;
 
 /// <summary>EnumWindows 1 ウィンドウ分の Win32 観測値 (設計 §5.1)。</summary>
@@ -17,7 +15,6 @@ public static class WindowFilter
     private static readonly string[] StandardExeNames = ["Code.exe", "Code - Insiders.exe", "VSCodium.exe"];
     // VS Code 派生 IDE。同じ exe がエージェント画面等も出すため、タイトルが「… - アプリ名」のウィンドウだけ採用する。
     private static readonly string[] ForkExeNames = ["Cursor.exe", "Antigravity IDE.exe"];
-    private static readonly Regex AppRe = new(Constants.AppRe, RegexOptions.CultureInvariant);
 
     /// <summary>採用なら RawWindow、除外なら null。OpenProcess 失敗フォールバック時のみ log を 1 行呼ぶ。</summary>
     public static RawWindow? Evaluate(
@@ -30,7 +27,7 @@ public static class WindowFilter
         string processName;
         if (c.ProcessName is null)
         {
-            if (!AppRe.IsMatch(c.Title)) return null;
+            if (TitleParser.AppNameIndex(c.Title) < 0) return null;
             log?.Invoke($"OpenProcess failed (elevated?) hwnd=0x{c.Hwnd:X} pid={c.ProcessId}; accepted by title fallback");
             processName = "";
         }
@@ -38,7 +35,7 @@ public static class WindowFilter
         {
             if (IsForkExe(c.ProcessName))
             {
-                if (!AppRe.IsMatch(c.Title)) return null;
+                if (TitleParser.AppNameIndex(c.Title) < 0) return null;
             }
             else if (!IsAllowedExe(c.ProcessName, extraProcessNames)) return null;
             processName = c.ProcessName;

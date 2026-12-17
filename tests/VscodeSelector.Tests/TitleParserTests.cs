@@ -160,4 +160,17 @@ public class TitleParserTests
         Assert.Equal(name, r.ProjectName);
         Assert.Equal(path, r.FolderPath);
     }
+
+    [Theory]
+    [InlineData(@"design-tsuzurio.md - docs\spec\design-tsuzurio.md - tsuzurio ⟨D:\vagrant\tsuzurio⟩ - Visual Studio Code - 追跡対象外", "tsuzurio", @"D:\vagrant\tsuzurio")]
+    [InlineData("main.ts - my-project - Visual Studio Code - Insiders - Untracked", "my-project", null)]
+    [InlineData("main.ts - Cursor - Visual Studio Code - Modified", "Cursor", null)]
+    [InlineData("main.ts - my-project - Cursor - x - y", "my-project", null)]
+    public void AppNameFollowedBySuffix(string title, string name, string? path)
+    {
+        var r = Parse(title);
+        Assert.Equal(name, r.ProjectName);
+        Assert.Equal(path, r.FolderPath);
+        Assert.False(r.IsNoFolder);
+    }
 }

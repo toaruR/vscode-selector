@@ -95,6 +95,14 @@ public class WindowFilterTests
     }
 
     [Fact]
+    public void OpenProcessFailed_AppNameFollowedBySuffix_Accepted()
+        => Assert.NotNull(WindowFilter.Evaluate(Ok(exe: null, title: "a.cs - proj - Visual Studio Code - 追跡対象外"), None));
+
+    [Fact]
+    public void ForkExe_AppNameFollowedBySuffix_Accepted()
+        => Assert.NotNull(WindowFilter.Evaluate(Ok(exe: "Cursor.exe", title: "a.cs - proj - Cursor - Untracked"), None));
+
+    [Fact]
     public void OpenProcessFailed_AppReMismatch_ExcludedNoLog()
     {
         var logs = new List<string>();

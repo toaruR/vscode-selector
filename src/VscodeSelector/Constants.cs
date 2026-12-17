@@ -35,4 +35,6 @@ internal static class Constants
     public const string PathMarker = PathMarkerOpen + "${rootPath}" + PathMarkerClose;
 
     public const string AppRe = @"\s-\s(Visual Studio Code(?: - Insiders)?|VSCodium|Code - OSS|Cursor|Grok Build|Antigravity IDE)$";
+    // window.title で ${appName} の後ろに続きがある場合 (例 "… - Visual Studio Code - 追跡対象外") のアプリ名。
+    public const string AppWithSuffixRe = @"\s-\s(Visual Studio Code(?: - Insiders)?|VSCodium|Code - OSS|Cursor|Grok Build|Antigravity IDE)(?=\s-\s)";
 }
